@@ -1,0 +1,15 @@
+langchain
+langchain-community
+chromadb
+pypdf
+langchain-text-splitters
+langchain-huggingface
+transformers
+huggingface-hub
+sentence-transformers
+langchain_core
+langchain-google-genai
+google-generativeai
+fastapi
+aiofiles
+openai
