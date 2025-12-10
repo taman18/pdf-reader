@@ -13,3 +13,10 @@ google-generativeai
 fastapi
 aiofiles
 openai
+langchain_groq
+dotenv
+docx2txt
+unstructured
+python-pptx
+python-magic
+bs4

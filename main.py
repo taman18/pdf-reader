@@ -8,6 +8,9 @@ from langchain_core.prompts import PromptTemplate
 from langchain_google_genai import ChatGoogleGenerativeAI
 import os
 import aiofiles
+from langchain_community.document_loaders import Docx2txtLoader
+from langchain_community.document_loaders import UnstructuredPowerPointLoader
+
 
 load_dotenv()
 app = FastAPI()
@@ -16,7 +19,7 @@ app = FastAPI()
 embedding = HuggingFaceEmbeddings(model_name='sentence-transformers/all-MiniLM-L6-v2')
 vector_store = Chroma(
     embedding_function=embedding,
-    persist_directory="my_chroma_db",
+    persist_directory="chroma_db",
     collection_name="doc"
 )
 
@@ -43,24 +46,31 @@ prompt = PromptTemplate(
     template=prompt_template
 )
 
-vectorstore = None
+vector_store = None
 
 @app.post("/upload")
 async def upload_pdf(file: UploadFile = File(...)):
-    global vectorstore
+    global vector_store
     file_path = f"uploads/{file.filename}"
     os.makedirs("uploads", exist_ok=True)
-
     async with aiofiles.open(file_path, "wb") as f:
         await f.write(await file.read())
-
-    loader = PyPDFLoader(file_path)
-    docs = loader.load()
-
+    if file.filename.endswith(".docx"):
+        loader = Docx2txtLoader(file_path)
+        docs = loader.load()
+    elif file.filename.endswith(".pdf"):
+        loader = PyPDFLoader(file_path)
+        docs = loader.load()
+    elif file.filename.endswith(".pptx"):
+        loader = UnstructuredPowerPointLoader(file_path)
+        docs = loader.load()
+    else:
+        return {"message": "Unsupported file type. Please upload a PDF or DOCX file."}
+ 
     splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
     chunks = splitter.split_documents(docs)
 
-    vectorstore = Chroma.from_documents(
+    vector_store = Chroma.from_documents(
         documents=chunks,
         embedding=embedding,
         persist_directory="chroma_db"
